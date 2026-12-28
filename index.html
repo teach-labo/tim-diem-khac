@@ -41,6 +41,12 @@ td{border:2px solid #17324d;padding:3px 14px}tr.me{background:#ffd3df}
 .ring{animation:pop .3s ease-out;transform-box:fill-box;transform-origin:center}
 @keyframes pop{from{transform:scale(1.8)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#stage.port .screen{padding:0 24px;text-align:center}
+.port .row{flex-wrap:wrap}.port .mode{width:200px}
+.port #bar{width:690px;flex-wrap:wrap;justify-content:center;gap:10px}
+.port #boards{flex-direction:column;gap:12px}.port #boards svg{width:540px;height:504px}
+.port table{min-width:0}
+html{overflow:hidden}#stage{position:fixed!important}
 </style>
 </head>
 <body>
@@ -406,7 +412,7 @@ $('#saveQuit').onclick=()=>{$('#boards').style.visibility='';finish()};
 $('#drop').onclick=()=>{$('#boards').style.visibility='';menu()};
 document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{sound=!sound;save('sound',sound);soundLabel();sPop()});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h')hint();if(e.key.toLowerCase()==='s')skip();if(e.key==='Escape'&&G)G.paused?resume():pause()});
-function fit(){$('#stage').style.transform=`translate(-50%,-50%) scale(${Math.min(innerWidth/1280,innerHeight/720)})`}
+function fit(){const st=$('#stage'),p=innerHeight>innerWidth,w=p?720:1280,h=p?1280:720;st.classList.toggle('port',p);st.style.width=w+'px';st.style.height=h+'px';st.style.transform=`translate(-50%,-50%) scale(${Math.min(innerWidth/w,innerHeight/h)})`}
 addEventListener('resize',fit);fit();
 $('#name').value=load('name','');soundLabel();menu();
 </script>
