@@ -54,7 +54,7 @@ html{overflow:hidden}#stage{position:fixed!important}
 <script>/* canh vừa màn ngay từ khung hình đầu, hiện khi tải xong */(function(){var p=innerHeight>innerWidth,w=p?720:1280,h=p?1280:720,s=Math.min(innerWidth/w,innerHeight/h),st=document.getElementById('stage');st.classList.toggle('port',p);st.style.width=w+'px';st.style.height=h+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';st.style.visibility='hidden';addEventListener('DOMContentLoaded',function(){st.style.visibility=''})})()</script>
 <section class="screen on" id="menu">
  <h1>Tìm 3 Điểm Khác</h1>
- <p>Bấm vào chỗ khác nhau ở một trong hai tranh. Bấm sai bị trừ 3 giây (chế độ Cổ điển: không tính giờ, tìm hết 5 điểm của 5 tranh, bấm sai trừ 20 điểm), dùng gợi ý bị trừ 50 điểm, bỏ qua tranh bị trừ 100 điểm.</p>
+ <p>Bấm vào chỗ khác nhau ở một trong hai tranh. Bấm sai bị trừ 20 điểm (chế độ Cổ điển: không tính giờ, tìm hết 5 điểm của 5 tranh), dùng gợi ý bị trừ 50 điểm, bỏ qua tranh bị trừ 100 điểm.</p>
  <label class="row">Tên <input id="name" maxlength="16" placeholder="Nhập tên"></label>
  <div class="row" id="modes"></div>
  <div class="row"><button id="rank">Bảng xếp hạng</button><button class="snd"></button></div>
@@ -189,7 +189,7 @@ function hit(x,y,svg){
   mark(rings(spots[i],''));
   if(G.found.size===G.need){G.score+=200;G.lock=true;sOk();$('#msg').textContent='Đủ '+G.need+' điểm! +200';const g=G;setTimeout(()=>{if(G===g){if(!g.mode&&g.n>=CLASSIC)finish();else next()}},900)}else sPop();
  }else{
-  if(G.mode){G.left=Math.max(0,G.left-3);$('#msg').textContent='Sai rồi, trừ 3 giây'}else{G.score-=20;$('#msg').textContent='Sai rồi, trừ 20 điểm'}sBad();
+  G.score-=20;$('#msg').textContent='Sai rồi, trừ 20 điểm';sBad();
   svg.querySelector('.marks').insertAdjacentHTML('beforeend',`<path class="miss" d="M${x-14} ${y-14}l28 28m0-28l-28 28"/>`);
   const m=svg.querySelector('.marks').lastElementChild;setTimeout(()=>m.remove(),600);
  }
