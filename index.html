@@ -54,7 +54,7 @@ html{overflow:hidden}#stage{position:fixed!important}
 <script>/* canh vừa màn ngay từ khung hình đầu, hiện khi tải xong */(function(){var p=innerHeight>innerWidth,w=p?720:1280,h=p?1280:720,s=Math.min(innerWidth/w,innerHeight/h),st=document.getElementById('stage');st.classList.toggle('port',p);st.style.width=w+'px';st.style.height=h+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';st.style.visibility='hidden';addEventListener('DOMContentLoaded',function(){st.style.visibility=''})})()</script>
 <section class="screen on" id="menu">
  <h1>Tìm 3 Điểm Khác</h1>
- <p>Bấm vào chỗ khác nhau ở một trong hai tranh. Bấm sai bị trừ 3 giây, dùng gợi ý bị trừ 50 điểm, bỏ qua tranh bị trừ 100 điểm.</p>
+ <p>Bấm vào chỗ khác nhau ở một trong hai tranh. Bấm sai bị trừ 3 giây (chế độ Cổ điển: không tính giờ, tìm hết 5 điểm của 5 tranh, bấm sai trừ 20 điểm), dùng gợi ý bị trừ 50 điểm, bỏ qua tranh bị trừ 100 điểm.</p>
  <label class="row">Tên <input id="name" maxlength="16" placeholder="Nhập tên"></label>
  <div class="row" id="modes"></div>
  <div class="row"><button id="rank">Bảng xếp hạng</button><button class="snd"></button></div>
@@ -77,7 +77,7 @@ html{overflow:hidden}#stage{position:fixed!important}
 </div></div>
 </main>
 <script>
-const $=s=>document.querySelector(s), MODES=[30,45,60];
+const $=s=>document.querySelector(s), MODES=[30,45,60,0],LAB=m=>m?m+' giây':'Cổ điển',CLASSIC=5; /* 0 = cổ điển: không giới hạn giờ, tìm hết 5 điểm của mỗi tranh, 5 tranh */
 
 const zones=sp=>[[sp[0],sp[1],sp[2]],...(sp[3]||[])];
 const rings=(sp,cls,pad=0)=>zones(sp).map(([a,b,r])=>`<circle class="ring ${cls}" cx="${a}" cy="${b}" r="${r+pad}"/>`).join('');
@@ -125,7 +125,7 @@ const show=id=>document.querySelectorAll('.screen').forEach(s=>s.classList.toggl
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function menu(){
  G=null;$('#pause').classList.remove('on');show('menu');
- $('#modes').innerHTML=MODES.map(m=>`<button class="mode" data-m="${m}"><b>${m} giây</b><small>Cao nhất: ${load('top'+m,[])[0]?.s??0}</small></button>`).join('');
+ $('#modes').innerHTML=MODES.map(m=>`<button class="mode" data-m="${m}"><b>${LAB(m)}</b><small>Cao nhất: ${load('top'+m,[])[0]?.s??0}</small></button>`).join('');
 }
 function start(mode){
  const name=$('#name').value.trim()||'Bạn';save('name',$('#name').value.trim());
@@ -154,7 +154,7 @@ function pickRound(){
  hist.push({t:now,s:p.s,d:p.d,f:p.f});save('hist',hist);
 }
 function next(){
- pickRound();G.n++;G.found=new Set();G.lock=false;G.hint=null;
+ pickRound();G.n++;if(!G.mode){G.diffs=shuffle(SCENES[G.scene].spots.map((_,i)=>i)).slice(0,CLASSIC)}G.need=G.mode?3:G.diffs.length;G.found=new Set();G.lock=false;G.hint=null;
  const sc=SCENES[G.scene];
  G.side=G.diffs.map(()=>Math.random()<.5?0:1); /* điểm khác nằm ngẫu nhiên ở tranh trái hoặc phải */
  document.querySelectorAll('#boards svg').forEach((svg,s)=>{
@@ -163,9 +163,9 @@ function next(){
  $('#msg').textContent='';$('#toEnd').hidden=true;hud();
 }
 function hud(){
- $('#level').textContent='Tranh '+G.n;$('#score').textContent='Điểm '+G.score;
- $('#dots').innerHTML=[0,1,2].map(i=>`<span class="dot ${i<G.found.size?'on':''}"></span>`).join('');
- $('#time').textContent=Math.ceil(G.left);$('#time').classList.toggle('low',G.left<=10);
+ $('#level').textContent='Tranh '+G.n+(G.mode?'':'/'+CLASSIC);$('#score').textContent='Điểm '+G.score;
+ $('#dots').innerHTML=Array.from({length:G.need||3},(_,i)=>i).map(i=>`<span class="dot ${i<G.found.size?'on':''}"></span>`).join('');
+ $('#time').textContent=G.mode?Math.ceil(G.left):'∞';$('#time').classList.toggle('low',G.left<=10);
 }
 const mark=html=>document.querySelectorAll('.marks').forEach(g=>g.insertAdjacentHTML('beforeend',html));
 function hint(){
@@ -187,9 +187,9 @@ function hit(x,y,svg){
   if(G.found.has(i))return;
   G.found.add(i);G.score+=100;if(G.hint===i){G.hint=null;document.querySelectorAll('.tip').forEach(e=>e.remove())}$('#msg').textContent='';
   mark(rings(spots[i],''));
-  if(G.found.size===3){G.score+=200;G.lock=true;sOk();$('#msg').textContent='Đủ 3 điểm! +200';const g=G;setTimeout(()=>{if(G===g)next()},900)}else sPop();
+  if(G.found.size===G.need){G.score+=200;G.lock=true;sOk();$('#msg').textContent='Đủ '+G.need+' điểm! +200';const g=G;setTimeout(()=>{if(G===g){if(!g.mode&&g.n>=CLASSIC)finish();else next()}},900)}else sPop();
  }else{
-  G.left=Math.max(0,G.left-3);sBad();$('#msg').textContent='Sai rồi, trừ 3 giây';
+  if(G.mode){G.left=Math.max(0,G.left-3);$('#msg').textContent='Sai rồi, trừ 3 giây'}else{G.score-=20;$('#msg').textContent='Sai rồi, trừ 20 điểm'}sBad();
   svg.querySelector('.marks').insertAdjacentHTML('beforeend',`<path class="miss" d="M${x-14} ${y-14}l28 28m0-28l-28 28"/>`);
   const m=svg.querySelector('.marks').lastElementChild;setTimeout(()=>m.remove(),600);
  }
@@ -208,21 +208,21 @@ function finish(){
  const g=G;G=null;$('#pause').classList.remove('on');
  const key='top'+g.mode,list=load(key,[]),me={n:g.name,s:g.score};
  if(g.score>0){list.push(me);list.sort((a,b)=>b.s-a.s);list.splice(10);save(key,list)}
- sOk();$('#endTitle').textContent=`${g.name}: ${g.score} điểm (${g.mode} giây)`;
+ sOk();$('#endTitle').textContent=`${g.name}: ${g.score} điểm (${LAB(g.mode)})`;
  $('#table').innerHTML=table(list,me);$('#again').hidden=false;$('#again').onclick=()=>start(g.mode);show('end');
 }
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const table=(list,me)=>list.length?'<table>'+list.map((r,i)=>`<tr class="${r===me?'me':''}"><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.s}</td></tr>`).join('')+'</table>':'<p>Chưa có điểm nào.</p>';
 function ranking(m){
  show('end');$('#again').hidden=true;
- $('#endTitle').innerHTML='<div class="row">'+MODES.map(x=>`<button class="${x===m?'primary':''}" data-r="${x}">${x} giây</button>`).join('')+'</div>';
+ $('#endTitle').innerHTML='<div class="row">'+MODES.map(x=>`<button class="${x===m?'primary':''}" data-r="${x}">${LAB(x)}</button>`).join('')+'</div>';
  $('#table').innerHTML=table(load('top'+m,[]));
 }
 function pause(){if(!G||G.paused)return;if(G.over)return finish();G.paused=true;$('#boards').style.visibility='hidden';$('#saveQuit').hidden=G.score<=0;$('#pause').classList.add('on');$('#resume').focus()}
 function resume(){G.paused=false;G.last=performance.now();$('#boards').style.visibility='';$('#pause').classList.remove('on')}
 setInterval(()=>{
  if(!G)return;const now=performance.now();
- if(!G.paused&&!G.lock){G.left-=(now-G.last)/1000;if(G.left<=0)return reveal();hud()}
+ if(G.mode&&!G.paused&&!G.lock){G.left-=(now-G.last)/1000;if(G.left<=0)return reveal();hud()}
  G.last=now;
 },100);
 
